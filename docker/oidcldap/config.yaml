@@ -1,0 +1,40 @@
+# OIDCLDAP configuration of the Docker test setup (test values only; see examples/config.yaml for documentation)
+
+webserver:
+  # Within the Docker network, the service needs to be reachable from the Apache container. The port is not
+  # published to the host.
+  socket_host: 0.0.0.0
+  socket_port: 8080
+  login_host: login.localhost
+  token_lifetime: 60
+  services:
+    # Single-page application: credentials are filled in and submitted by the injected script
+    grafana:
+      type: grafana
+      upstream: http://grafana:3000
+    # Classic login form: credentials are pre-filled (inject: prefill), the login page is fetched from /login
+    # (path_map); the form is submitted by the user
+    demo:
+      type: generic
+      upstream: http://demoapp:8000
+      entry_path: /
+      path_map: {/: /login}
+      login_paths: [/]
+      inject_path: /login
+      inject: prefill
+      prefill_ids:
+        user: username
+        password: password
+      logout_paths: [/logout]
+      logout_cookies: [demo_session]
+
+ldap:
+  server_uri: ldap://ldap
+  base: ou=oidcldap,dc=example,dc=org
+  bind_dn: uid=oidcldap,ou=oidcldap,dc=example,dc=org
+  bind_pwd: oidcldap-test
+
+housekeeping:
+  # Short lifetime to be able to observe the housekeeping: users are deleted about 1-2 minutes after their last login
+  check_interval: 0.5
+  max_age: 0.02

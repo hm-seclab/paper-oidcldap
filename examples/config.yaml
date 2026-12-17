@@ -1,0 +1,67 @@
+# Example configuration for OIDCLDAP, to be placed at /etc/oidcldap/config.yaml
+#
+# The file contains the LDAP bind password; restrict access accordingly:
+#   chown root:oidcldap /etc/oidcldap/config.yaml && chmod 0640 /etc/oidcldap/config.yaml
+
+webserver:
+  # Address and port of the internal HTTP server. Only the Apache reverse proxy may be able to connect,
+  # since the service trusts the Oidc-Claim-* headers set by Apache. Default: 127.0.0.1:8080
+  socket_host: 127.0.0.1
+  socket_port: 8080
+
+  # Host serving https://<login_host>/services/<service> and /oidcldap/<service>, protected by mod_auth_openidc.
+  # Every service is served as https://<service>.<login_host>/ (required for the login token cookie).
+  login_host: login.example.org
+
+  # Seconds a one-time login token can be redeemed after the OIDC login. Default: 60
+  token_lifetime: 60
+
+  # Protected applications. The name is used as DNS label of the service host and as LDAP OU
+  # (ou=<name>,<ldap.base>) holding the ephemeral users of the application.
+  #   type:     glpi, grafana, savapage or generic (see SERVICE_TYPES in src/modules/cherrypy.py)
+  #   upstream: URL of the application as reachable from the OIDCLDAP host
+  # All settings of the type can be overridden per service (entry_path, path_map, login_paths, logout_paths,
+  # logout_cookies, inject_path, inject, prefill_ids, selectors, serve_paths, fetch_path, replacements).
+  services:
+    glpi:
+      type: glpi
+      upstream: https://glpi.example.org
+    grafana:
+      type: grafana
+      upstream: https://grafana.example.org
+    print:
+      type: savapage
+      upstream: https://print.example.org
+    # Further application with a login form at /login, filled in and submitted by JavaScript:
+    #wiki:
+    #  type: generic
+    #  upstream: https://wiki.example.org
+    #  entry_path: /login
+    #  login_paths: [/login]
+    #  inject_path: /login
+    #  logout_paths: [/logout]
+    #  logout_cookies: [wiki_session]
+    #  selectors:
+    #    user: 'input[name="username"]'
+    #    password: 'input[name="password"]'
+    #    button: 'button[type="submit"]'
+
+ldap:
+  # Directory holding the ephemeral users (see examples/openldap/)
+  server_uri: ldap://localhost
+  # Base below which OIDCLDAP creates, updates and deletes entries (no default)
+  base: ou=oidcldap,dc=example,dc=org
+  # Account of the OIDCLDAP service with write access below the base. Default: uid=admin,<base>
+  bind_dn: uid=oidcldap,ou=oidcldap,dc=example,dc=org
+  bind_pwd: change-me
+
+housekeeping:
+  # Interval (minutes) in which outdated users are searched. Default: 5
+  check_interval: 5
+  # Users not modified, i.e. not logged in, for this many hours are deleted; this bounds the lifetime of the
+  # ephemeral passwords. Fractions are possible (e.g. 0.5). Default: 24
+  max_age: 8
+
+prometheus:
+  # Port of the metrics endpoint of the LooselyCoupled framework (listens on all interfaces). Default: 9090
+  port: 9090

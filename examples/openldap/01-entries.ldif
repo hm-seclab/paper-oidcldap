@@ -1,0 +1,59 @@
+# Example entries for the OIDCLDAP directory, matching examples/config.yaml:
+#   ldap.base    = ou=oidcldap,dc=example,dc=org
+#   ldap.bind_dn = uid=oidcldap,ou=oidcldap,dc=example,dc=org
+#   services glpi, grafana and print
+#
+# The database for dc=example,dc=org must already exist and have the schemas core, cosine and inetorgperson
+# loaded (default on Debian/Ubuntu). Replace the passwords by hashes created with "slappasswd" and import with:
+#   ldapadd -x -D <rootdn> -W -H ldap://localhost -f 01-entries.ldif
+#
+# Layout:
+# - One OU per service holding the ephemeral users. They are created, updated and deleted exclusively by
+#   OIDCLDAP (object classes inetOrgPerson and simpleSecurityObject).
+# - The accounts used by OIDCLDAP and by the applications are placed directly below the base and do not use the
+#   object class person. This keeps them out of reach of the housekeeping, which deletes outdated person
+#   entries in the service OUs.
+
+# Base (ldap.base)
+dn: ou=oidcldap,dc=example,dc=org
+objectClass: organizationalUnit
+ou: oidcldap
+
+# Account of the OIDCLDAP service (ldap.bind_dn / ldap.bind_pwd)
+dn: uid=oidcldap,ou=oidcldap,dc=example,dc=org
+objectClass: account
+objectClass: simpleSecurityObject
+uid: oidcldap
+userPassword: {SSHA}REPLACE-WITH-SLAPPASSWD-OUTPUT
+
+# Service OUs, named like the services in webserver.services
+dn: ou=glpi,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalUnit
+ou: glpi
+
+dn: ou=grafana,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalUnit
+ou: grafana
+
+dn: ou=print,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalUnit
+ou: print
+
+# Bind accounts used by the applications to look up users in their OU (read-only, see 02-acl.ldif)
+dn: cn=glpi,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: glpi
+userPassword: {SSHA}REPLACE-WITH-SLAPPASSWD-OUTPUT
+
+dn: cn=grafana,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: grafana
+userPassword: {SSHA}REPLACE-WITH-SLAPPASSWD-OUTPUT
+
+dn: cn=print,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: print
+userPassword: {SSHA}REPLACE-WITH-SLAPPASSWD-OUTPUT

@@ -1,0 +1,5 @@
+# Only requirements.txt and src/ are needed to build the OIDCLDAP image (docker/oidcldap/Dockerfile)
+*
+!requirements.txt
+!src/
+**/__pycache__

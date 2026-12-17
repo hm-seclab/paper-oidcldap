@@ -1,0 +1,12 @@
+# Entries for the additional service "demo" (demo application of the test setup), added as described in DOCUMENTATION.md:
+# a service OU and a bind account for the application
+
+dn: ou=demo,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalUnit
+ou: demo
+
+dn: cn=demo,ou=oidcldap,dc=example,dc=org
+objectClass: organizationalRole
+objectClass: simpleSecurityObject
+cn: demo
+userPassword: REPLACE-WITH-SLAPPASSWD-OUTPUT

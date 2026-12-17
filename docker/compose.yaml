@@ -1,0 +1,116 @@
+# Docker test setup for OIDCLDAP - for testing only, see docker/README.md.
+#
+# All passwords and secrets below are test values. Never use this setup or its values in production.
+#
+# The identity provider is selected by the variable IDP (default: keycloak), which refers to the directory
+# docker/idp/<IDP>/ containing a compose.yaml (the IdP service) and an oidc.env (OIDC settings for Apache).
+
+name: oidcldap-test
+
+include:
+  - path: idp/${IDP:-keycloak}/compose.yaml
+
+services:
+  # Dedicated LDAP directory for the ephemeral users, initialized with examples/openldap/ (verbatim) plus the
+  # demo service (docker/ldap/03-*.ldif, 04-*.ldif)
+  ldap:
+    build: ldap
+    environment:
+      LDAP_ADMIN_PASSWORD: admin
+      LDAP_OIDCLDAP_PASSWORD: oidcldap-test
+      LDAP_GLPI_PASSWORD: glpi-test
+      LDAP_GRAFANA_PASSWORD: grafana-test
+      LDAP_PRINT_PASSWORD: print-test
+      LDAP_DEMO_PASSWORD: demo-test
+    volumes:
+      - ../examples/openldap:/docker/examples:ro
+
+  # The OIDCLDAP service (built from this repository)
+  oidcldap:
+    build:
+      context: ..
+      dockerfile: docker/oidcldap/Dockerfile
+    volumes:
+      - ./oidcldap/config.yaml:/etc/oidcldap/config.yaml:ro
+    depends_on:
+      - ldap
+
+  # Reverse proxy with mod_auth_openidc, serving https://login.localhost and https://<service>.login.localhost
+  apache:
+    build: apache
+    env_file: idp/${IDP:-keycloak}/oidc.env
+    environment:
+      OIDC_CRYPTO_PASSPHRASE: test-passphrase-not-for-production
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - certs:/etc/apache2/certs
+    depends_on:
+      - oidcldap
+    networks:
+      default:
+        aliases:
+          - login.localhost
+          - grafana.login.localhost
+          - demo.login.localhost
+
+  # LDAP-only application 1: Grafana (single-page application, script injection)
+  grafana:
+    image: grafana/grafana:12.2.0
+    environment:
+      GF_SERVER_ROOT_URL: https://grafana.login.localhost/
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_COOKIE_SECURE: "true"
+      # Requests passed directly to Grafana keep Grafana's own Host header; accept the proxy's host name as Origin
+      GF_SECURITY_CSRF_TRUSTED_ORIGINS: grafana.login.localhost
+      GF_AUTH_LDAP_ENABLED: "true"
+      GF_AUTH_LDAP_CONFIG_FILE: /etc/grafana/ldap.toml
+      GF_AUTH_LDAP_ALLOW_SIGN_UP: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_NEWS_NEWS_FEED_ENABLED: "false"
+    volumes:
+      - ./grafana/ldap.toml:/etc/grafana/ldap.toml:ro
+    depends_on:
+      - ldap
+
+  # LDAP-only application 2: minimal demo application (classic login form, prefill injection, path mapping)
+  demoapp:
+    build: demoapp
+    environment:
+      LDAP_URI: ldap://ldap
+      LDAP_BIND_DN: cn=demo,ou=oidcldap,dc=example,dc=org
+      LDAP_BIND_PASSWORD: demo-test
+      LDAP_SEARCH_BASE: ou=demo,ou=oidcldap,dc=example,dc=org
+    depends_on:
+      - ldap
+
+  # Automated end-to-end test: docker compose --profile test run --rm e2e
+  e2e:
+    build: test
+    profiles: ["test"]
+    environment:
+      LDAP_URI: ldap://ldap
+      LDAP_BASE: ou=oidcldap,dc=example,dc=org
+      LDAP_OIDCLDAP_PASSWORD: oidcldap-test
+      LDAP_GRAFANA_PASSWORD: grafana-test
+      LDAP_DEMO_PASSWORD: demo-test
+      REQUESTS_CA_BUNDLE: /certs/cert.pem
+    volumes:
+      - certs:/certs:ro
+    depends_on:
+      - apache
+
+  # Browser test with Chromium, executing the injected auto-login script:
+  # docker compose --profile browser run --rm browser-test
+  browser-test:
+    build:
+      context: test
+      dockerfile: Dockerfile.browser
+    profiles: ["browser"]
+    depends_on:
+      - apache
+
+volumes:
+  certs:

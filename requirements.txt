@@ -1,0 +1,4 @@
+CherryPy>=18.8
+ldap3>=2.9
+looselycoupled>=0.6.1
+requests>=2.31

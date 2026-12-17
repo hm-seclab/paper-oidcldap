@@ -1,0 +1,45 @@
+{
+  "realm": "oidcldap",
+  "displayName": "OIDCLDAP test setup",
+  "enabled": true,
+  "sslRequired": "none",
+  "webAuthnPolicyPasswordlessPasskeysEnabled": true,
+  "webAuthnPolicyPasswordlessRpEntityName": "OIDCLDAP test setup",
+  "clients": [
+    {
+      "clientId": "oidcldap",
+      "name": "OIDCLDAP",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "oidcldap-test-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["https://login.localhost/redirect_uri"],
+      "webOrigins": ["https://login.localhost"]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@example.org",
+      "emailVerified": true,
+      "realmRoles": ["default-roles-oidcldap"],
+      "firstName": "Alice",
+      "lastName": "Example",
+      "credentials": [{"type": "password", "value": "alice", "temporary": false}]
+    },
+    {
+      "username": "joerg",
+      "enabled": true,
+      "email": "joerg@example.org",
+      "emailVerified": true,
+      "realmRoles": ["default-roles-oidcldap"],
+      "firstName": "Jörg",
+      "lastName": "Müller",
+      "credentials": [{"type": "password", "value": "joerg", "temporary": false}]
+    }
+  ]
+}

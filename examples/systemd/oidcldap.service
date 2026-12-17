@@ -1,0 +1,35 @@
+# Example systemd unit for OIDCLDAP installed to /opt/oidcldap with a virtualenv in /opt/oidcldap/venv
+# (see DOCUMENTATION.md). Install as /etc/systemd/system/oidcldap.service and run:
+#   systemctl daemon-reload && systemctl enable --now oidcldap
+
+[Unit]
+Description=OIDCLDAP - OpenID Connect authentication for LDAP-only web applications
+Wants=network-online.target
+After=network-online.target slapd.service
+
+[Service]
+Type=simple
+User=oidcldap
+Group=oidcldap
+ExecStart=/opt/oidcldap/venv/bin/python /opt/oidcldap/src/oidcldap.py --loglevel info
+WorkingDirectory=/var/log/oidcldap
+Restart=on-failure
+RestartSec=5
+
+# Creates /var/log/oidcldap, where the service writes exceptions.log
+LogsDirectory=oidcldap
+
+# Hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

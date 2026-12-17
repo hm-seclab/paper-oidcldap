@@ -1,0 +1,34 @@
+# Example access control for the OIDCLDAP directory (see 01-entries.ldif), for an OpenLDAP server configured via
+# cn=config. Adapt the database DN (here: olcDatabase={1}mdb,cn=config as on Debian/Ubuntu; check with
+# "ldapsearch -Y EXTERNAL -H ldapi:/// -b cn=config olcSuffix") and apply with:
+#   ldapmodify -Y EXTERNAL -H ldapi:/// -f 02-acl.ldif
+#
+# The rules are inserted before the existing ones (indices {0}..{4}) and grant:
+# - OIDCLDAP (uid=oidcldap): write access to everything below the base
+# - each application: read access to the users of its own OU only, never to password hashes
+# - everybody: authentication (simple bind) against the stored passwords
+# - nothing else below the base, in particular no anonymous search
+# For further services, add a rule like {1}..{3} and increase the index of the final rule.
+
+dn: olcDatabase={1}mdb,cn=config
+changetype: modify
+add: olcAccess
+olcAccess: {0}to dn.subtree="ou=oidcldap,dc=example,dc=org" attrs=userPassword
+  by dn.exact="uid=oidcldap,ou=oidcldap,dc=example,dc=org" write
+  by anonymous auth
+  by * none
+olcAccess: {1}to dn.subtree="ou=glpi,ou=oidcldap,dc=example,dc=org"
+  by dn.exact="uid=oidcldap,ou=oidcldap,dc=example,dc=org" write
+  by dn.exact="cn=glpi,ou=oidcldap,dc=example,dc=org" read
+  by * none
+olcAccess: {2}to dn.subtree="ou=grafana,ou=oidcldap,dc=example,dc=org"
+  by dn.exact="uid=oidcldap,ou=oidcldap,dc=example,dc=org" write
+  by dn.exact="cn=grafana,ou=oidcldap,dc=example,dc=org" read
+  by * none
+olcAccess: {3}to dn.subtree="ou=print,ou=oidcldap,dc=example,dc=org"
+  by dn.exact="uid=oidcldap,ou=oidcldap,dc=example,dc=org" write
+  by dn.exact="cn=print,ou=oidcldap,dc=example,dc=org" read
+  by * none
+olcAccess: {4}to dn.subtree="ou=oidcldap,dc=example,dc=org"
+  by dn.exact="uid=oidcldap,ou=oidcldap,dc=example,dc=org" write
+  by * none
